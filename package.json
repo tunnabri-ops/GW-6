@@ -1,0 +1,15 @@
+{
+  "name": "gw-6",
+  "version": "1.0.0",
+  "description": "One OpenAI-compatible endpoint in front of every model you use: virtual keys, per-key budgets, guardrails, weighted load balancing and fallbacks. Zero dependencies.",
+  "license": "MIT",
+  "type": "commonjs",
+  "engines": { "node": ">=18" },
+  "bin": { "gw6": "bin/gw6.js" },
+  "scripts": {
+    "test": "node --test",
+    "demo": "node bin/gw6.js demo",
+    "serve": "node bin/gw6.js serve"
+  },
+  "keywords": ["llm-gateway", "openai-compatible", "virtual-keys", "budgets", "guardrails", "fallbacks", "mcp", "ai-agents"]
+}

@@ -1,0 +1,5 @@
+node_modules/
+gw6.json
+gw6-usage.json
+*.tmp
+.DS_Store
