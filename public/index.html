@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GW-6 studio</title>
+<style>
+  :root { color-scheme: light dark; --line: #8884; --accent: #2563eb; }
+  body { font-family: system-ui, sans-serif; margin: 0 auto; max-width: 960px; padding: 24px 16px 64px; line-height: 1.5; }
+  h1 { font-size: 28px; margin: 0 0 4px; } .sub { opacity: .75; margin-top: 0; }
+  section { border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin: 16px 0; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  label { display: block; font-size: 13px; opacity: .8; margin: 8px 0 2px; }
+  input, textarea, select { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; font: inherit; }
+  textarea { min-height: 90px; font-family: ui-monospace, monospace; font-size: 13px; }
+  button { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 9px 16px; font: inherit; cursor: pointer; margin-top: 10px; }
+  pre { background: #8882; border-radius: 8px; padding: 12px; overflow: auto; font-size: 13px; white-space: pre-wrap; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<h1>GW-6 studio</h1>
+<p class="sub">One OpenAI-compatible endpoint in front of every model you use — virtual keys, budgets, guardrails, fallbacks.</p>
+
+<section>
+  <h2>Gateway</h2>
+  <div class="row">
+    <div><label for="key">Virtual key (stays in this page)</label><input id="key" placeholder="gw6-demo-key"></div>
+    <div><label for="model">Model alias</label><select id="model"></select></div>
+  </div>
+  <button id="refresh">Refresh models &amp; usage</button>
+  <pre id="status">Not loaded yet.</pre>
+</section>
+
+<section>
+  <h2>Try a chat call</h2>
+  <label for="prompt">Prompt</label>
+  <textarea id="prompt">Hello gateway — my email is demo@example.com, please say hi back.</textarea>
+  <button id="send">Send via /v1/chat/completions</button>
+  <pre id="reply">The reply, the deployment that served it, cost and guardrail findings appear here.</pre>
+</section>
+
+<section>
+  <h2>Estimate cost</h2>
+  <div class="row">
+    <div><label for="estPrompt">Prompt text</label><input id="estPrompt" value="Summarise this document for me"></div>
+    <div><label for="estOut">Expected output tokens</label><input id="estOut" type="number" value="500"></div>
+  </div>
+  <button id="estimate">Estimate</button>
+  <pre id="estResult">—</pre>
+</section>
+
+<section>
+  <h2>Guardrail check</h2>
+  <label for="guardText">Text to scan before it would leave the gateway</label>
+  <textarea id="guardText">Mail me at a@b.com, card 4242 4242 4242 4242</textarea>
+  <button id="guard">Scan</button>
+  <pre id="guardResult">—</pre>
+</section>
+
+<section>
+  <h2>Validate a config</h2>
+  <label for="configText">gw6.json contents</label>
+  <textarea id="configText">{"deployments":[{"id":"m","model":"fast","provider":"mock","upstreamModel":"mock-1"}],"keys":[]}</textarea>
+  <button id="validate">Validate</button>
+  <pre id="validateResult">—</pre>
+</section>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const show = (id, value) => { $(id).textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2); };
+const headers = () => ({ 'content-type': 'application/json', authorization: 'Bearer ' + $('key').value.trim() });
+
+async function refresh() {
+  try {
+    const models = await (await fetch('/v1/models', { headers: headers() })).json();
+    if (models.data) {
+      $('model').innerHTML = models.data.map((m) => '<option>' + m.id + '</option>').join('');
+    }
+    const usage = await (await fetch('/admin/usage', { headers: headers() })).json();
+    const health = await (await fetch('/admin/health', { headers: headers() })).json();
+    show('status', { models: models.data?.map((m) => m.id) || models, usage: usage.total || usage, deployments: health.deployments || health });
+  } catch (err) { show('status', String(err)); }
+}
+$('refresh').onclick = refresh;
+
+$('send').onclick = async () => {
+  show('reply', 'Sending…');
+  try {
+    const res = await fetch('/v1/chat/completions', {
+      method: 'POST', headers: headers(),
+      body: JSON.stringify({ model: $('model').value, messages: [{ role: 'user', content: $('prompt').value }] }),
+    });
+    show('reply', await res.json());
+    refresh();
+  } catch (err) { show('reply', String(err)); }
+};
+
+$('estimate').onclick = async () => {
+  const res = await fetch('/api/estimate', {
+    method: 'POST', headers: headers(),
+    body: JSON.stringify({ model: $('model').value, prompt: $('estPrompt').value, outputTokens: Number($('estOut').value) }),
+  });
+  show('estResult', await res.json());
+};
+
+$('guard').onclick = async () => {
+  const res = await fetch('/api/guardrails', {
+    method: 'POST', headers: headers(),
+    body: JSON.stringify({ text: $('guardText').value }),
+  });
+  show('guardResult', await res.json());
+};
+
+$('validate').onclick = async () => {
+  try {
+    const config = JSON.parse($('configText').value);
+    const res = await fetch('/api/validate', { method: 'POST', headers: headers(), body: JSON.stringify({ config }) });
+    show('validateResult', await res.json());
+  } catch (err) { show('validateResult', 'Not valid JSON: ' + err.message); }
+};
+
+refresh();
+</script>
+</body>
+</html>
