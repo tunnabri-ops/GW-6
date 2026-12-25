@@ -1,0 +1,66 @@
+{
+  "deployments": [
+    {
+      "apiKeyEnv": "OPENAI_API_KEY",
+      "baseUrl": "https://api.openai.com/v1",
+      "id": "openai-mini",
+      "inputPer1k": 0.00015,
+      "model": "fast",
+      "outputPer1k": 0.0006,
+      "provider": "openai",
+      "upstreamModel": "gpt-4o-mini",
+      "weight": 3
+    },
+    {
+      "apiKeyEnv": "ANTHROPIC_API_KEY",
+      "baseUrl": "https://api.anthropic.com",
+      "id": "claude-sonnet",
+      "inputPer1k": 0.003,
+      "model": "smart",
+      "outputPer1k": 0.015,
+      "provider": "anthropic",
+      "upstreamModel": "claude-sonnet-4-5",
+      "weight": 1
+    },
+    {
+      "baseUrl": "http://127.0.0.1:11434/v1",
+      "id": "local-ollama",
+      "inputPer1k": 0,
+      "model": "local",
+      "outputPer1k": 0,
+      "provider": "openai",
+      "upstreamModel": "llama3.1"
+    }
+  ],
+  "fallbacks": {
+    "fast": [
+      "local"
+    ],
+    "smart": [
+      "fast",
+      "local"
+    ]
+  },
+  "guardrails": {
+    "blockOnPii": false,
+    "blockedTerms": [],
+    "maxInputChars": 200000,
+    "maxOutputTokens": 8192,
+    "redactPii": true
+  },
+  "host": "127.0.0.1",
+  "keys": [
+    {
+      "budgetUsd": 25,
+      "id": "team-app",
+      "keyHash": "48ae9475ffb49bdf85d29a38c241dcd40d092b47dff9722a36a15ba94a26a3b5",
+      "models": [
+        "fast",
+        "smart"
+      ],
+      "rpm": 120
+    }
+  ],
+  "port": 4106,
+  "usageFile": "gw6-usage.json"
+}
